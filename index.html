@@ -1,0 +1,2836 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NVX PAY - Admin Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #0d6efd;
+            --secondary: #198754;
+            --dark: #1a1a2e;
+            --light: #f8f9fa;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light);
+        }
+
+        .sidebar {
+            background: linear-gradient(135deg, var(--dark), #16213e);
+            color: white;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 250px;
+            padding-top: 20px;
+            transition: all 0.3s;
+            z-index: 1000;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .sidebar.collapsed {
+            width: 70px;
+        }
+
+        .sidebar.collapsed .sidebar-text {
+            display: none;
+        }
+
+        .sidebar-header {
+            padding: 0 20px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .sidebar-menu li {
+            margin: 5px 0;
+        }
+
+        .sidebar-menu a {
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            transition: all 0.3s;
+        }
+
+        .sidebar-menu a:hover,
+        .sidebar-menu a.active {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .sidebar-menu i {
+            width: 30px;
+            text-align: center;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            transition: all 0.3s;
+        }
+
+        .main-content.expanded {
+            margin-left: 70px;
+        }
+
+        .navbar {
+            background: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.07);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card {
+            border-left: 5px solid var(--secondary);
+        }
+
+        .auth-container {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0d6efd);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .auth-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .auth-header {
+            background: linear-gradient(135deg, var(--dark), #16213e);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .table-responsive {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .table th {
+            background-color: var(--dark);
+            color: white;
+            border-top: none;
+            border-bottom: 0;
+        }
+
+        .action-btn {
+            padding: 5px 10px;
+            margin: 0 2px;
+        }
+
+        .user-badge {
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 10px;
+        }
+
+        .personal-badge {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .agent-badge {
+            background: #6f42c1;
+            color: white;
+        }
+
+        .pending-badge {
+            background: var(--warning);
+            color: black;
+        }
+
+        .transaction-type {
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 5px;
+        }
+
+        .transaction-p2p {
+            background: #0dcaf0;
+            color: white;
+        }
+
+        .transaction-cashout {
+            background: #198754;
+            color: white;
+        }
+
+        .transaction-recharge {
+            background: #6f42c1;
+            color: white;
+        }
+
+        .transaction-billpay {
+            background: #fd7e14;
+            color: white;
+        }
+
+        .transaction-admin {
+            background: #dc3545;
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 70px;
+            }
+
+            .sidebar .sidebar-text {
+                display: none;
+            }
+
+            .main-content {
+                margin-left: 70px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="auth-screen" class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h2><i class="fas fa-wallet me-2"></i>NVX PAY</h2>
+                <p class="mb-0">Admin Panel Login</p>
+            </div>
+            <div class="auth-body p-4">
+                <form id="admin-login-form">
+                    <div class="mb-3">
+                        <label for="admin-email" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="admin-email" value="admin@nvxpay.com" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="admin-password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="admin-password" value="admin123" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Login</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-dashboard" class="hidden">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h4 class="sidebar-text"><i class="fas fa-wallet me-2"></i>NVX PAY</h4>
+                <button class="btn btn-sm btn-outline-light d-none d-md-inline-block" id="toggle-sidebar">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+            <ul class="sidebar-menu">
+                <li>
+                    <a href="#" class="active" data-section="dashboard">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span class="sidebar-text">Dashboard</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" data-section="users">
+                        <i class="fas fa-users"></i>
+                        <span class="sidebar-text">Users</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" data-section="pending">
+                        <i class="fas fa-user-clock"></i>
+                        <span class="sidebar-text">Pending Users</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" data-section="transactions">
+                        <i class="fas fa-exchange-alt"></i>
+                        <span class="sidebar-text">Transactions</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" data-section="slider">
+                        <i class="fas fa-images"></i>
+                        <span class="sidebar-text">Slider Manager</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" data-section="offers">
+                        <i class="fas fa-gift"></i>
+                        <span class="sidebar-text">Offers Manager</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" data-section="operators">
+                        <i class="fas fa-sim-card"></i>
+                        <span class="sidebar-text">Operators</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" data-section="icons">
+                        <i class="fas fa-icons"></i>
+                        <span class="sidebar-text">Icons Manager</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" data-section="audit">
+                        <i class="fas fa-clipboard-list"></i>
+                        <span class="sidebar-text">Audit Logs</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" data-section="settings">
+                        <i class="fas fa-cog"></i>
+                        <span class="sidebar-text">Settings</span>
+                    </a>
+                </li>
+                <li class="mt-4">
+                    <a href="#" id="admin-logout">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span class="sidebar-text">Logout</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="main-content" id="main-content">
+            <nav class="navbar navbar-expand-lg">
+                <div class="container-fluid">
+                    <button class="btn btn-light d-md-none" type="button" id="mobile-toggle-sidebar">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="navbar-nav ms-auto">
+                        <div class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-user-circle me-1"></i> <span id="admin-name">Admin</span>
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#"><i class="fas fa-user me-2"></i>Profile</a></li>
+                                <li>
+                                    <hr class="dropdown-divider">
+                                </li>
+                                <li><a class="dropdown-item" href="#" id="navbar-logout"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="container-fluid py-4">
+                <!-- Dashboard Section -->
+                <div id="dashboard-section" class="content-section">
+                    <h2 class="mb-4">Admin Dashboard</h2>
+
+                    <div class="row g-4 mb-5">
+                        <div class="col-md-3">
+                            <div class="card stat-card p-3">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h5 class="text-muted">Total Users</h5>
+                                        <h3 id="total-users">0</h3>
+                                    </div>
+                                    <div class="align-self-center">
+                                        <i class="fas fa-users fa-2x text-primary"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card stat-card p-3">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h5 class="text-muted">Pending Users</h5>
+                                        <h3 id="pending-users">0</h3>
+                                    </div>
+                                    <div class="align-self-center">
+                                        <i class="fas fa-user-clock fa-2x text-warning"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card stat-card p-3">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h5 class="text-muted">Total Balance</h5>
+                                        <h3 id="total-balance">৳ 0</h3>
+                                    </div>
+                                    <div class="align-self-center">
+                                        <i class="fas fa-wallet fa-2x text-success"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card stat-card p-3">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h5 class="text-muted">Today's Tx</h5>
+                                        <h3 id="today-tx">0</h3>
+                                    </div>
+                                    <div class="align-self-center">
+                                        <i class="fas fa-exchange-alt fa-2x text-info"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Recent Transactions</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>ID</th>
+                                                    <th>Type</th>
+                                                    <th>From</th>
+                                                    <th>To</th>
+                                                    <th>Amount</th>
+                                                    <th>Date</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="recent-transactions">
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">System Status</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <span>Maintenance Mode</span>
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="maintenance-mode">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <span>User Registration</span>
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="user-registration" checked>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="send-money-charge" class="form-label">Send Money Charge (৳)</label>
+                                        <input type="number" class="form-control" id="send-money-charge" value="5">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="cashout-charge" class="form-label">Cash Out Charge (৳ per 1000)</label>
+                                        <input type="number" class="form-control" id="cashout-charge" value="9">
+                                    </div>
+                                    <button class="btn btn-primary w-100" id="save-settings">Save Settings</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Users Section -->
+                <div id="users-section" class="content-section hidden">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2>User Management</h2>
+                        <div>
+                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                                <i class="fas fa-plus me-1"></i> Add User
+                            </button>
+                            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addAgentModal">
+                                <i class="fas fa-user-tie me-1"></i> Add Agent
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <input type="text" class="form-control" id="user-search" placeholder="Search by phone or name...">
+                                </div>
+                                <div class="col-md-3">
+                                    <select class="form-select" id="user-role-filter">
+                                        <option value="">All Roles</option>
+                                        <option value="personal">Personal</option>
+                                        <option value="agent">Agent</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <select class="form-select" id="user-status-filter">
+                                        <option value="">All Status</option>
+                                        <option value="active">Active</option>
+                                        <option value="pending">Pending</option>
+                                        <option value="suspended">Suspended</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Phone</th>
+                                            <th>Type</th>
+                                            <th>Balance</th>
+                                            <th>Status</th>
+                                            <th>PIN</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="users-table">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pending Users Section -->
+                <div id="pending-section" class="content-section hidden">
+                    <h2 class="mb-4">Pending User Approvals</h2>
+
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Phone</th>
+                                            <th>Email</th>
+                                            <th>NID</th>
+                                            <th>Registered</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="pending-users-table">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transactions Section -->
+                <div id="transactions-section" class="content-section hidden">
+                    <h2 class="mb-4">All Transactions</h2>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <input type="text" class="form-control" id="transaction-search" placeholder="Search by phone or name...">
+                                </div>
+                                <div class="col-md-3">
+                                    <select class="form-select" id="transaction-type-filter">
+                                        <option value="">All Types</option>
+                                        <option value="p2p">Send Money</option>
+                                        <option value="p2a_cashout">Cash Out</option>
+                                        <option value="recharge">Recharge</option>
+                                        <option value="bill_pay">Bill Pay</option>
+                                        <option value="admin_adjust">Admin Adjust</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <input type="date" class="form-control" id="transaction-date-filter">
+                                </div>
+                                <div class="col-md-3">
+                                    <button class="btn btn-primary w-100" id="export-transactions">
+                                        <i class="fas fa-download me-1"></i> Export
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Type</th>
+                                            <th>From User</th>
+                                            <th>To User/Number</th>
+                                            <th>Amount</th>
+                                            <th>Charge</th>
+                                            <th>Date</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="all-transactions-table">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slider Section -->
+                <div id="slider-section" class="content-section hidden">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2>Slider Manager</h2>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSliderModal">
+                            <i class="fas fa-plus me-1"></i> Add Slider
+                        </button>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="row" id="slider-list">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Offers Section -->
+                <div id="offers-section" class="content-section hidden">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2>Offers Manager</h2>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addOfferModal">
+                            <i class="fas fa-plus me-1"></i> Add Offer
+                        </button>
+                    </div>
+
+                    <div class="row" id="offers-list">
+                    </div>
+                </div>
+
+                <!-- Operators Section -->
+                <div id="operators-section" class="content-section hidden">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2>Mobile Operators</h2>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addOperatorModal">
+                            <i class="fas fa-plus me-1"></i> Add Operator
+                        </button>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Prefix</th>
+                                            <th>Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="operators-table">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Icons Section -->
+                <div id="icons-section" class="content-section hidden">
+                    <h2 class="mb-4">Icons Manager</h2>
+
+                    <div class="card">
+                        <div class="card-body">
+                            <form id="icons-form">
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="send-money-icon" class="form-label">Send Money Icon</label>
+                                        <input type="text" class="form-control" id="send-money-icon" value="fas fa-paper-plane">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="cash-out-icon" class="form-label">Cash Out Icon</label>
+                                        <input type="text" class="form-control" id="cash-out-icon" value="fas fa-money-bill-wave">
+                                    </div>
+                                </div>
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="recharge-icon" class="form-label">Recharge Icon</label>
+                                        <input type="text" class="form-control" id="recharge-icon" value="fas fa-mobile-alt">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="bill-pay-icon" class="form-label">Bill Pay Icon</label>
+                                        <input type="text" class="form-control" id="bill-pay-icon" value="fas fa-file-invoice-dollar">
+                                    </div>
+                                </div>
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="lock-icon" class="form-label">Lock Icon</label>
+                                        <input type="text" class="form-control" id="lock-icon" value="fas fa-lock">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="offers-icon" class="form-label">Offers Icon</label>
+                                        <input type="text" class="form-control" id="offers-icon" value="fas fa-gift">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary">Save Icons</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Audit Section -->
+                <div id="audit-section" class="content-section hidden">
+                    <h2 class="mb-4">Audit Logs</h2>
+
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Admin</th>
+                                            <th>Action</th>
+                                            <th>Target</th>
+                                            <th>Amount</th>
+                                            <th>Reason</th>
+                                            <th>Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="audit-logs">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Section -->
+                <div id="settings-section" class="content-section hidden">
+                    <h2 class="mb-4">System Settings</h2>
+
+                    <div class="card">
+                        <div class="card-body">
+                            <form id="system-settings">
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="app-name" class="form-label">App Name</label>
+                                        <input type="text" class="form-control" id="app-name" value="NVX PAY">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="support-phone" class="form-label">Support Phone</label>
+                                        <input type="tel" class="form-control" id="support-phone" value="+8801XXXXXXXXX">
+                                    </div>
+                                </div>
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="min-transfer" class="form-label">Minimum Transfer (৳)</label>
+                                        <input type="number" class="form-control" id="min-transfer" value="10">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="max-transfer" class="form-label">Maximum Transfer (৳)</label>
+                                        <input type="number" class="form-control" id="max-transfer" value="50000">
+                                    </div>
+                                </div>
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="min-cashout" class="form-label">Minimum Cash Out (৳)</label>
+                                        <input type="number" class="form-control" id="min-cashout" value="100">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="max-cashout" class="form-label">Maximum Cash Out (৳)</label>
+                                        <input type="number" class="form-control" id="max-cashout" value="25000">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="pending-message" class="form-label">Pending Approval Message</label>
+                                    <textarea class="form-control" id="pending-message" rows="3">Your account is under review. Please wait for admin approval.</textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary">Save Settings</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Profile Modal -->
+    <div class="modal fade" id="userProfileModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">User Profile & Activity</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-body text-center">
+                                    <div class="mb-3">
+                                        <i class="fas fa-user-circle fa-4x text-primary"></i>
+                                    </div>
+                                    <h5 id="profile-user-name">User Name</h5>
+                                    <p class="text-muted" id="profile-user-phone">Phone</p>
+                                    <p class="text-muted" id="profile-user-email">Email</p>
+                                    <div id="profile-user-badge"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6 class="mb-0">Account Information</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <p><strong>Balance:</strong> <span id="profile-user-balance">৳ 0.00</span></p>
+                                            <p><strong>Status:</strong> <span id="profile-user-status">Active</span></p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <p><strong>NID:</strong> <span id="profile-user-nid">N/A</span></p>
+                                            <p><strong>Registered:</strong> <span id="profile-user-registered">N/A</span></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0">Transaction History</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Type</th>
+                                            <th>Details</th>
+                                            <th>Amount</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="user-transactions-table">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add User Modal -->
+    <div class="modal fade" id="addUserModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New User</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="add-user-form">
+                        <div class="mb-3">
+                            <label for="new-user-name" class="form-label">Full Name</label>
+                            <input type="text" class="form-control" id="new-user-name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="new-user-phone" class="form-label">Phone Number</label>
+                            <input type="tel" class="form-control" id="new-user-phone" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="new-user-email" class="form-label">Email (For Login)</label>
+                            <input type="email" class="form-control" id="new-user-email" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="new-user-password" class="form-label">Login Password (min 6 char)</label>
+                            <input type="password" class="form-control" id="new-user-password" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="new-user-nid" class="form-label">NID Number</label>
+                            <input type="text" class="form-control" id="new-user-nid" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="new-user-pin" class="form-label">Transaction PIN (6 digits)</label>
+                            <input type="password" class="form-control" id="new-user-pin" maxlength="6" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="initial-balance" class="form-label">Initial Balance (৳)</label>
+                            <input type="number" class="form-control" id="initial-balance" value="0" min="0">
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Create User</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Agent Modal -->
+    <div class="modal fade" id="addAgentModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New Agent</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="add-agent-form">
+                        <div class="mb-3">
+                            <label for="new-agent-name" class="form-label">Full Name</label>
+                            <input type="text" class="form-control" id="new-agent-name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="new-agent-phone" class="form-label">Phone Number</label>
+                            <input type="tel" class="form-control" id="new-agent-phone" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="new-agent-email" class="form-label">Email (For Login)</label>
+                            <input type="email" class="form-control" id="new-agent-email" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="new-agent-password" class="form-label">Login Password (min 6 char)</label>
+                            <input type="password" class="form-control" id="new-agent-password" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="new-agent-nid" class="form-label">NID Number</label>
+                            <input type="text" class="form-control" id="new-agent-nid" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="new-agent-pin" class="form-label">Transaction PIN (6 digits)</label>
+                            <input type="password" class="form-control" id="new-agent-pin" maxlength="6" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="agent-initial-balance" class="form-label">Initial Balance (৳)</label>
+                            <input type="number" class="form-control" id="agent-initial-balance" value="0" min="0">
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Create Agent</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Slider Modal -->
+    <div class="modal fade" id="addSliderModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Slider Image</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="add-slider-form">
+                        <div class="mb-3">
+                            <label for="slider-image-url" class="form-label">Image URL</label>
+                            <input type="url" class="form-control" id="slider-image-url" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="slider-link-url" class="form-label">Link URL</label>
+                            <input type="url" class="form-control" id="slider-link-url" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="slider-order" class="form-label">Order</label>
+                            <input type="number" class="form-control" id="slider-order" value="0" min="0">
+                        </div>
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="slider-active" checked>
+                            <label class="form-check-label" for="slider-active">Active</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Add Slider</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Offer Modal -->
+    <div class="modal fade" id="addOfferModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New Offer</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="add-offer-form">
+                        <div class="mb-3">
+                            <label for="offer-title" class="form-label">Title</label>
+                            <input type="text" class="form-control" id="offer-title" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="offer-description" class="form-label">Description</label>
+                            <textarea class="form-control" id="offer-description" rows="3" required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="offer-price" class="form-label">Price (৳)</label>
+                            <input type="number" class="form-control" id="offer-price" min="0" step="0.01" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="offer-image-url" class="form-label">Image URL</label>
+                            <input type="url" class="form-control" id="offer-image-url" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="offer-type" class="form-label">Offer Type</label>
+                            <select class="form-select" id="offer-type" required>
+                                <option value="general">General</option>
+                                <option value="new_user">New User</option>
+                                <option value="recharge">Recharge</option>
+                                <option value="cashback">Cashback</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="offer-operator" class="form-label">Operator (For recharge offers)</label>
+                            <select class="form-select" id="offer-operator">
+                                <option value="">All Operators</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="offer-stock" class="form-label">Stock</label>
+                            <input type="number" class="form-control" id="offer-stock" min="0" value="100">
+                        </div>
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="offer-active" checked>
+                            <label class="form-check-label" for="offer-active">Active</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Add Offer</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Operator Modal -->
+    <div class="modal fade" id="addOperatorModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Mobile Operator</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="add-operator-form">
+                        <div class="mb-3">
+                            <label for="operator-name" class="form-label">Operator Name</label>
+                            <input type="text" class="form-control" id="operator-name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="operator-prefix" class="form-label">Phone Prefix (e.g., 017, 018)</label>
+                            <input type="text" class="form-control" id="operator-prefix" required>
+                        </div>
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="operator-active" checked>
+                            <label class="form-check-label" for="operator-active">Active</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Add Operator</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Balance Modal -->
+    <div class="modal fade" id="editBalanceModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit User Balance</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="edit-balance-form">
+                        <input type="hidden" id="edit-user-id">
+                        <div class="mb-3">
+                            <label for="edit-user-name" class="form-label">User</label>
+                            <input type="text" class="form-control" id="edit-user-name" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="current-balance" class="form-label">Current Balance (৳)</label>
+                            <input type="text" class="form-control" id="current-balance" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="balance-action" class="form-label">Action</label>
+                            <select class="form-select" id="balance-action" required>
+                                <option value="add">Add Balance</option>
+                                <option value="subtract">Subtract Balance</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="balance-amount" class="form-label">Amount (৳)</label>
+                            <input type="number" class="form-control" id="balance-amount" min="0" step="0.01" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="balance-reason" class="form-label">Reason</label>
+                            <textarea class="form-control" id="balance-reason" rows="3" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Update Balance</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Change PIN Modal -->
+    <div class="modal fade" id="changeUserPinModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Change User PIN</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="change-user-pin-form">
+                        <input type="hidden" id="change-pin-user-id">
+                        <div class="mb-3">
+                            <label for="change-pin-user-name" class="form-label">User</label>
+                            <input type="text" class="form-control" id="change-pin-user-name" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="current-user-pin" class="form-label">Current PIN Hash</label>
+                            <input type="text" class="form-control" id="current-user-pin" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="new-user-pin-input" class="form-label">New PIN (6 digits)</label>
+                            <input type="password" class="form-control" id="new-user-pin-input" maxlength="6" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Change PIN</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container position-fixed top-0 end-0 p-3">
+        <div id="liveToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header">
+                <strong class="me-auto">NVX PAY Admin</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body" id="toast-message">
+                Hello, world! This is a toast message.
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module">
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAG_wRqYCu8UND7LHLOzGq5_cgbHCFBb34",
+            authDomain: "airdrop-tap-bot.firebaseapp.com",
+            databaseURL: "https://airdrop-tap-bot-default-rtdb.firebaseio.com",
+            projectId: "airdrop-tap-bot",
+            storageBucket: "airdrop-tap-bot.firebasestorage.app",
+            messagingSenderId: "619565955215",
+            appId: "1:619565955215:web:251679a58ef147612898fa"
+        };
+
+        // Import Firebase modules
+        import {
+            initializeApp
+        } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import {
+            getAuth,
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword,
+            signOut,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            setDoc,
+            getDoc,
+            updateDoc,
+            collection,
+            addDoc,
+            query,
+            where,
+            orderBy,
+            limit,
+            onSnapshot,
+            serverTimestamp,
+            getDocs,
+            deleteDoc,
+            runTransaction
+        } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // --- Helper Functions ---
+
+        /**
+         * Shows a toast notification.
+         * @param {string} message - The message to display.
+         * @param {boolean} isError - True if it's an error message.
+         */
+        const toastEl = document.getElementById('liveToast');
+        const toast = new bootstrap.Toast(toastEl);
+        const toastMessage = document.getElementById('toast-message');
+
+        function showToast(message, isError = false) {
+            toastMessage.textContent = message;
+            const toastHeader = toastEl.querySelector('.toast-header');
+
+            // Set toast color based on error status
+            if (isError) {
+                toastHeader.classList.add('bg-danger', 'text-white');
+                toastHeader.classList.remove('bg-success', 'text-white');
+            } else {
+                toastHeader.classList.add('bg-success', 'text-white');
+                toastHeader.classList.remove('bg-danger', 'text-white');
+            }
+
+            toast.show();
+        }
+
+        // --- Core Admin Logic ---
+
+        // DOM elements
+        const authScreen = document.getElementById('auth-screen');
+        const adminDashboard = document.getElementById('admin-dashboard');
+        const adminLoginForm = document.getElementById('admin-login-form');
+        const adminLogoutBtn = document.getElementById('admin-logout');
+        const navbarLogoutBtn = document.getElementById('navbar-logout');
+        const adminName = document.getElementById('admin-name');
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('main-content');
+        const toggleSidebar = document.getElementById('toggle-sidebar');
+        const mobileToggleSidebar = document.getElementById('mobile-toggle-sidebar');
+        const sidebarLinks = document.querySelectorAll('.sidebar-menu a');
+        const contentSections = document.querySelectorAll('.content-section');
+
+        // Global variables
+        let currentAdmin = null;
+        let adminData = null;
+        let allUsers = {}; // Cache for user data
+
+        // Default admin credentials
+        const DEFAULT_ADMIN_EMAIL = "admin@nvxpay.com";
+        const DEFAULT_ADMIN_PASSWORD = "admin123";
+        const DEFAULT_ADMIN_NAME = "System Admin";
+
+        // Pre-setup for Admin Account
+        async function setupDefaultAdmin() {
+            try {
+                // Attempt to sign in to check if the admin exists
+                const userCredential = await signInWithEmailAndPassword(auth, DEFAULT_ADMIN_EMAIL, DEFAULT_ADMIN_PASSWORD);
+                const user = userCredential.user;
+
+                // Check if admin document exists in Firestore
+                const adminDocRef = doc(db, "users", user.uid);
+                const adminDoc = await getDoc(adminDocRef);
+
+                if (!adminDoc.exists() || adminDoc.data().role !== "admin") {
+                    // If auth exists but firestore doc is missing or role is wrong, fix it
+                    await setDoc(adminDocRef, {
+                        displayName: DEFAULT_ADMIN_NAME,
+                        email: DEFAULT_ADMIN_EMAIL,
+                        phone: "+8801XXXXXXXXX",
+                        balance: 0,
+                        role: "admin",
+                        status: "active",
+                        createdAt: serverTimestamp()
+                    }, {
+                        merge: true
+                    });
+                }
+
+                // The onAuthStateChanged listener will handle the dashboard view
+            } catch (error) {
+                if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+                    // Admin user not found, create it
+                    try {
+                        const newUserCredential = await createUserWithEmailAndPassword(auth, DEFAULT_ADMIN_EMAIL, DEFAULT_ADMIN_PASSWORD);
+                        const newUser = newUserCredential.user;
+
+                        await setDoc(doc(db, "users", newUser.uid), {
+                            displayName: DEFAULT_ADMIN_NAME,
+                            email: DEFAULT_ADMIN_EMAIL,
+                            phone: "+8801XXXXXXXXX",
+                            balance: 0,
+                            role: "admin",
+                            status: "active",
+                            createdAt: serverTimestamp()
+                        });
+                        console.log("Default admin account created and initialized.");
+                    } catch (createError) {
+                        console.error("Error creating default admin:", createError);
+                    }
+                } else {
+                    console.error("Error setting up default admin:", error);
+                }
+            }
+        }
+
+        // Auth state listener
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentAdmin = user;
+                await loadAdminData(user.uid);
+
+                // Check if user is admin based on Firestore role
+                if (adminData && adminData.role === "admin") {
+                    authScreen.classList.add('hidden');
+                    adminDashboard.classList.remove('hidden');
+                    // Ensure the initial view is loaded
+                    const activeLink = document.querySelector('.sidebar-menu a.active');
+                    const section = activeLink ? activeLink.getAttribute('data-section') : 'dashboard';
+                    showSection(section);
+
+                    // Load all users for caching
+                    await loadAllUsers();
+                } else {
+                    showToast('Access denied. Admin privileges required.', true);
+                    await signOut(auth);
+                }
+            } else {
+                currentAdmin = null;
+                adminData = null;
+                authScreen.classList.remove('hidden');
+                adminDashboard.classList.add('hidden');
+                // Ensure default admin is set up on app load if not present
+                setupDefaultAdmin();
+            }
+        });
+
+        // Admin login form handler
+        adminLoginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('admin-email').value;
+            const password = document.getElementById('admin-password').value;
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                showToast('Admin login successful!');
+            } catch (error) {
+                showToast('Login failed: Invalid email or password.', true);
+            }
+        });
+
+        // Logout handlers
+        adminLogoutBtn.addEventListener('click', logout);
+        navbarLogoutBtn.addEventListener('click', logout);
+
+        async function logout() {
+            try {
+                await signOut(auth);
+                showToast('Logged out successfully');
+            } catch (error) {
+                showToast('Logout failed: ' + error.message, true);
+            }
+        }
+
+        // Sidebar toggle
+        toggleSidebar.addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+        });
+
+        mobileToggleSidebar.addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+        });
+
+        // Section navigation
+        sidebarLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+
+                // Remove active class from all links
+                sidebarLinks.forEach(l => l.classList.remove('active'));
+
+                // Add active class to clicked link
+                link.classList.add('active');
+
+                // Show corresponding section
+                const section = link.getAttribute('data-section');
+                showSection(section);
+            });
+        });
+
+        // Show specific section
+        function showSection(sectionName) {
+            contentSections.forEach(section => {
+                section.classList.add('hidden');
+            });
+
+            const sectionEl = document.getElementById(`${sectionName}-section`);
+            if (sectionEl) {
+                sectionEl.classList.remove('hidden');
+            } else {
+                console.error(`Section ${sectionName}-section not found.`);
+                return;
+            }
+
+            // Load section data if needed
+            if (sectionName === 'users') {
+                loadUsers();
+                // Add event listeners for filters/search here
+                document.getElementById('user-search').oninput = loadUsers;
+                document.getElementById('user-role-filter').onchange = loadUsers;
+                document.getElementById('user-status-filter').onchange = loadUsers;
+
+            } else if (sectionName === 'pending') {
+                loadPendingUsers();
+            } else if (sectionName === 'transactions') {
+                loadAllTransactions();
+            } else if (sectionName === 'slider') {
+                loadSliderItems();
+            } else if (sectionName === 'offers') {
+                loadOffers();
+            } else if (sectionName === 'operators') {
+                loadOperators();
+            } else if (sectionName === 'audit') {
+                loadAuditLogs();
+            } else if (sectionName === 'dashboard') {
+                loadDashboardStats();
+            } else if (sectionName === 'icons') {
+                loadIcons();
+            } else if (sectionName === 'settings') {
+                loadSystemSettingsPage();
+            }
+        }
+
+        // Load admin data from Firestore
+        async function loadAdminData(uid) {
+            const adminDoc = await getDoc(doc(db, "users", uid));
+            if (adminDoc.exists()) {
+                adminData = adminDoc.data();
+                adminName.textContent = adminData.displayName || DEFAULT_ADMIN_NAME;
+            } else {
+                // This shouldn't happen if setupDefaultAdmin ran, but as a fallback:
+                adminData = {
+                    displayName: DEFAULT_ADMIN_NAME,
+                    role: "admin"
+                };
+                adminName.textContent = adminData.displayName;
+            }
+        }
+
+        // Load all users for caching
+        async function loadAllUsers() {
+            const usersSnapshot = await getDocs(query(collection(db, "users")));
+            allUsers = {};
+            usersSnapshot.forEach(doc => {
+                allUsers[doc.id] = doc.data();
+            });
+        }
+
+        // Load dashboard statistics
+        async function loadDashboardStats() {
+            // Total users (excluding admin)
+            const usersSnapshot = await getDocs(query(collection(db, "users"), where("role", "!=", "admin")));
+            document.getElementById('total-users').textContent = usersSnapshot.size;
+
+            // Pending users
+            const pendingSnapshot = await getDocs(query(collection(db, "users"), where("status", "==", "pending")));
+            document.getElementById('pending-users').textContent = pendingSnapshot.size;
+
+            // Total balance
+            let totalBalance = 0;
+            usersSnapshot.forEach(doc => {
+                const userData = doc.data();
+                // Ensure balance is a number
+                totalBalance += (userData.balance && typeof userData.balance === 'number') ? userData.balance : 0;
+            });
+            // Convert poisha back to taka
+            document.getElementById('total-balance').textContent = `৳ ${(totalBalance / 100).toFixed(2)}`;
+
+            // Today's transactions
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const todayTransactions = await getDocs(
+                query(collection(db, "transactions"),
+                    where("timestamp", ">=", today)
+                ));
+            document.getElementById('today-tx').textContent = todayTransactions.size;
+
+            // Load recent transactions
+            loadRecentTransactions();
+
+            // Load and display system settings on dashboard
+            loadSystemSettings();
+        }
+
+        // Load System Settings for Dashboard card
+        async function loadSystemSettings() {
+            try {
+                const settingsDocRef = doc(db, "settings", "system");
+                const settingsDoc = await getDoc(settingsDocRef);
+
+                if (settingsDoc.exists()) {
+                    const settings = settingsDoc.data();
+                    document.getElementById('maintenance-mode').checked = settings.maintenanceMode || false;
+                    document.getElementById('user-registration').checked = settings.userRegistration || false;
+                    document.getElementById('send-money-charge').value = settings.sendMoneyChargeTaka || 5;
+                    document.getElementById('cashout-charge').value = settings.cashoutChargeTakaPer1000 || 9;
+                } else {
+                    // Initial save of default settings if doc is missing
+                    await saveSystemSettings();
+                }
+            } catch (error) {
+                console.error("Error loading system settings:", error);
+            }
+        }
+
+        // Save System Settings from Dashboard card
+        document.getElementById('save-settings').addEventListener('click', saveSystemSettings);
+
+        async function saveSystemSettings() {
+            const settingsDocRef = doc(db, "settings", "system");
+            try {
+                const settings = {
+                    maintenanceMode: document.getElementById('maintenance-mode').checked,
+                    userRegistration: document.getElementById('user-registration').checked,
+                    sendMoneyChargeTaka: parseFloat(document.getElementById('send-money-charge').value) || 0,
+                    cashoutChargeTakaPer1000: parseFloat(document.getElementById('cashout-charge').value) || 0,
+                    lastUpdated: serverTimestamp()
+                };
+
+                await setDoc(settingsDocRef, settings, {
+                    merge: true
+                });
+                showToast('Dashboard Settings saved successfully!');
+            } catch (error) {
+                showToast('Failed to save settings: ' + error.message, true);
+            }
+        }
+
+        // Load recent transactions
+        async function loadRecentTransactions() {
+            const transactionsSnapshot = await getDocs(query(
+                collection(db, "transactions"),
+                orderBy("timestamp", "desc"),
+                limit(10)
+            ));
+
+            const transactionsTable = document.getElementById('recent-transactions');
+            transactionsTable.innerHTML = '';
+
+            if (transactionsSnapshot.empty) {
+                transactionsTable.innerHTML = '<tr><td colspan="6" class="text-center">No recent transactions found</td></tr>';
+                return;
+            }
+
+            for (const doc of transactionsSnapshot.docs) {
+                const transaction = doc.data();
+                const row = document.createElement('tr');
+
+                // Get user details
+                const fromUser = await getUserDetails(transaction.fromUid);
+                const toUser = await getUserDetails(transaction.toUid);
+
+                // Convert poisha to taka
+                const amount = (transaction.amount / 100).toFixed(2);
+                const date = transaction.timestamp ? transaction.timestamp.toDate().toLocaleDateString() : 'N/A';
+
+                let typeText = '';
+                let typeClass = '';
+                switch (transaction.type) {
+                    case 'p2p':
+                        typeText = 'Send Money';
+                        typeClass = 'transaction-p2p';
+                        break;
+                    case 'p2a_cashout':
+                        typeText = 'Cash Out';
+                        typeClass = 'transaction-cashout';
+                        break;
+                    case 'recharge':
+                        typeText = 'Mobile Recharge';
+                        typeClass = 'transaction-recharge';
+                        break;
+                    case 'bill_pay':
+                        typeText = 'Bill Pay';
+                        typeClass = 'transaction-billpay';
+                        break;
+                    case 'admin_adjust':
+                        typeText = 'Admin Adjust';
+                        typeClass = 'transaction-admin';
+                        break;
+                    default:
+                        typeText = 'Transaction';
+                }
+
+                row.innerHTML = `
+                    <td>${doc.id.substring(0, 8)}...</td>
+                    <td><span class="transaction-type ${typeClass}">${typeText}</span></td>
+                    <td>${fromUser.displayName || fromUser.phone || transaction.fromUid.substring(0, 8) + '...'}</td>
+                    <td>${toUser.displayName || toUser.phone || (transaction.toPhone || transaction.toUid.substring(0, 8) + '...')}</td>
+                    <td>৳${amount}</td>
+                    <td>${date}</td>
+                `;
+
+                transactionsTable.appendChild(row);
+            }
+        }
+
+        // Load all transactions for the transactions section
+        async function loadAllTransactions() {
+            const searchQuery = document.getElementById('transaction-search').value.toLowerCase();
+            const typeFilter = document.getElementById('transaction-type-filter').value;
+            const dateFilter = document.getElementById('transaction-date-filter').value;
+
+            let transactionsQuery = collection(db, "transactions");
+            let q = query(transactionsQuery, orderBy("timestamp", "desc"));
+
+            const transactionsSnapshot = await getDocs(q);
+            const transactionsTable = document.getElementById('all-transactions-table');
+            transactionsTable.innerHTML = '';
+
+            const filteredTransactions = transactionsSnapshot.docs.filter(doc => {
+                const transaction = doc.data();
+
+                // Apply filters
+                const matchesSearch = !searchQuery ||
+                    (transaction.fromUid && allUsers[transaction.fromUid] &&
+                        (allUsers[transaction.fromUid].displayName.toLowerCase().includes(searchQuery) ||
+                            allUsers[transaction.fromUid].phone.includes(searchQuery))) ||
+                    (transaction.toUid && allUsers[transaction.toUid] &&
+                        (allUsers[transaction.toUid].displayName.toLowerCase().includes(searchQuery) ||
+                            allUsers[transaction.toUid].phone.includes(searchQuery)));
+
+                const matchesType = !typeFilter || transaction.type === typeFilter;
+
+                let matchesDate = true;
+                if (dateFilter) {
+                    const transactionDate = transaction.timestamp ? transaction.timestamp.toDate().toISOString().split('T')[0] : '';
+                    matchesDate = transactionDate === dateFilter;
+                }
+
+                return matchesSearch && matchesType && matchesDate;
+            });
+
+            if (filteredTransactions.length === 0) {
+                transactionsTable.innerHTML = '<tr><td colspan="8" class="text-center">No transactions found</td></tr>';
+                return;
+            }
+
+            for (const doc of filteredTransactions) {
+                const transaction = doc.data();
+                const row = document.createElement('tr');
+
+                // Get user details
+                const fromUser = await getUserDetails(transaction.fromUid);
+                const toUser = await getUserDetails(transaction.toUid);
+
+                // Convert poisha to taka
+                const amount = (Math.abs(transaction.amount) / 100).toFixed(2);
+                const charge = transaction.charge ? (transaction.charge / 100).toFixed(2) : '0.00';
+                const date = transaction.timestamp ? transaction.timestamp.toDate().toLocaleString() : 'N/A';
+
+                let typeText = '';
+                let typeClass = '';
+                switch (transaction.type) {
+                    case 'p2p':
+                        typeText = 'Send Money';
+                        typeClass = 'transaction-p2p';
+                        break;
+                    case 'p2a_cashout':
+                        typeText = 'Cash Out';
+                        typeClass = 'transaction-cashout';
+                        break;
+                    case 'recharge':
+                        typeText = 'Mobile Recharge';
+                        typeClass = 'transaction-recharge';
+                        break;
+                    case 'bill_pay':
+                        typeText = 'Bill Pay';
+                        typeClass = 'transaction-billpay';
+                        break;
+                    case 'admin_adjust':
+                        typeText = 'Admin Adjust';
+                        typeClass = 'transaction-admin';
+                        break;
+                    default:
+                        typeText = 'Transaction';
+                }
+
+                // Determine recipient display
+                let recipientDisplay = '';
+                if (transaction.toPhone) {
+                    recipientDisplay = transaction.toPhone;
+                } else if (toUser.displayName) {
+                    recipientDisplay = toUser.displayName;
+                } else if (transaction.toUid) {
+                    recipientDisplay = transaction.toUid.substring(0, 8) + '...';
+                } else {
+                    recipientDisplay = 'N/A';
+                }
+
+                row.innerHTML = `
+                    <td>${doc.id.substring(0, 8)}...</td>
+                    <td><span class="transaction-type ${typeClass}">${typeText}</span></td>
+                    <td>${fromUser.displayName || fromUser.phone || transaction.fromUid.substring(0, 8) + '...'}</td>
+                    <td>${recipientDisplay}</td>
+                    <td>৳${amount}</td>
+                    <td>৳${charge}</td>
+                    <td>${date}</td>
+                    <td><span class="badge bg-success">Completed</span></td>
+                `;
+
+                transactionsTable.appendChild(row);
+            }
+
+            // Add event listener for export button
+            document.getElementById('export-transactions').onclick = exportTransactions;
+        }
+
+        // Export transactions to CSV
+        async function exportTransactions() {
+            const transactionsSnapshot = await getDocs(query(
+                collection(db, "transactions"),
+                orderBy("timestamp", "desc")
+            ));
+
+            let csvContent = "ID,Type,From User,To User/Number,Amount,Charge,Date,Status\n";
+
+            for (const doc of transactionsSnapshot.docs) {
+                const transaction = doc.data();
+
+                // Get user details
+                const fromUser = await getUserDetails(transaction.fromUid);
+                const toUser = await getUserDetails(transaction.toUid);
+
+                // Convert poisha to taka
+                const amount = (Math.abs(transaction.amount) / 100).toFixed(2);
+                const charge = transaction.charge ? (transaction.charge / 100).toFixed(2) : '0.00';
+                const date = transaction.timestamp ? transaction.timestamp.toDate().toLocaleString() : 'N/A';
+
+                let typeText = '';
+                switch (transaction.type) {
+                    case 'p2p':
+                        typeText = 'Send Money';
+                        break;
+                    case 'p2a_cashout':
+                        typeText = 'Cash Out';
+                        break;
+                    case 'recharge':
+                        typeText = 'Mobile Recharge';
+                        break;
+                    case 'bill_pay':
+                        typeText = 'Bill Pay';
+                        break;
+                    case 'admin_adjust':
+                        typeText = 'Admin Adjust';
+                        break;
+                    default:
+                        typeText = 'Transaction';
+                }
+
+                // Determine recipient display
+                let recipientDisplay = '';
+                if (transaction.toPhone) {
+                    recipientDisplay = transaction.toPhone;
+                } else if (toUser.displayName) {
+                    recipientDisplay = toUser.displayName;
+                } else if (transaction.toUid) {
+                    recipientDisplay = transaction.toUid.substring(0, 8) + '...';
+                } else {
+                    recipientDisplay = 'N/A';
+                }
+
+                const fromDisplay = fromUser.displayName || fromUser.phone || transaction.fromUid.substring(0, 8) + '...';
+
+                csvContent += `"${doc.id}","${typeText}","${fromDisplay}","${recipientDisplay}","${amount}","${charge}","${date}","Completed"\n`;
+            }
+
+            // Create and download CSV file
+            const blob = new Blob([csvContent], {
+                type: 'text/csv;charset=utf-8;'
+            });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", `transactions_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast('Transactions exported successfully!');
+        }
+
+        // Helper function to get user details
+        async function getUserDetails(userId) {
+            if (!userId) return {};
+
+            if (allUsers[userId]) {
+                return allUsers[userId];
+            }
+
+            try {
+                const userDoc = await getDoc(doc(db, "users", userId));
+                if (userDoc.exists()) {
+                    allUsers[userId] = userDoc.data();
+                    return allUsers[userId];
+                }
+            } catch (error) {
+                console.error("Error fetching user details:", error);
+            }
+
+            return {};
+        }
+
+        // Load users for management (with filtering/search)
+        async function loadUsers() {
+            const searchQuery = document.getElementById('user-search').value.toLowerCase();
+            const roleFilter = document.getElementById('user-role-filter').value;
+            const statusFilter = document.getElementById('user-status-filter').value;
+
+            let userQuery = collection(db, "users");
+            let q = query(userQuery, where("role", "!=", "admin")); // Exclude admin users
+
+            const usersSnapshot = await getDocs(q);
+            const usersTable = document.getElementById('users-table');
+            usersTable.innerHTML = '';
+
+            const filteredUsers = usersSnapshot.docs.filter(doc => {
+                const user = doc.data();
+                const matchesSearch = !searchQuery ||
+                    user.displayName.toLowerCase().includes(searchQuery) ||
+                    (user.phone && user.phone.includes(searchQuery));
+                const matchesRole = !roleFilter || user.role === roleFilter;
+                const matchesStatus = !statusFilter || user.status === statusFilter;
+
+                return matchesSearch && matchesRole && matchesStatus && user.status !== 'pending'; // Also exclude 'pending'
+            });
+
+            if (filteredUsers.length === 0) {
+                usersTable.innerHTML = '<tr><td colspan="7" class="text-center">No users found</td></tr>';
+                return;
+            }
+
+            filteredUsers.forEach(doc => {
+                const user = doc.data();
+
+                const row = document.createElement('tr');
+
+                const balance = (user.balance / 100).toFixed(2);
+                const roleBadge = user.role === 'agent' ?
+                    '<span class="user-badge agent-badge">Agent</span>' :
+                    '<span class="user-badge personal-badge">Personal</span>';
+
+                const statusBadge = user.status === 'active' ?
+                    '<span class="badge bg-success">Active</span>' :
+                    '<span class="badge bg-danger">Suspended</span>';
+
+                row.innerHTML = `
+                    <td>${user.displayName}</td>
+                    <td>${user.phone}</td>
+                    <td>${roleBadge}</td>
+                    <td>৳${balance}</td>
+                    <td>${statusBadge}</td>
+                    <td>${user.pinHash || 'N/A'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary action-btn view-profile" data-user-id="${doc.id}">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-primary action-btn edit-balance" data-user-id="${doc.id}">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-info action-btn change-pin" data-user-id="${doc.id}">
+                            <i class="fas fa-key"></i>
+                        </button>
+                        <button class="btn btn-sm ${user.status === 'active' ? 'btn-outline-warning' : 'btn-outline-success'} action-btn suspend-user" data-user-id="${doc.id}" data-current-status="${user.status}">
+                            <i class="fas ${user.status === 'active' ? 'fa-ban' : 'fa-check'}"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger action-btn delete-user" data-user-id="${doc.id}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+
+                usersTable.appendChild(row);
+            });
+
+            // Add event listeners to action buttons
+            document.querySelectorAll('.view-profile').forEach(btn => {
+                btn.onclick = () => openUserProfile(btn.getAttribute('data-user-id'));
+            });
+
+            document.querySelectorAll('.edit-balance').forEach(btn => {
+                btn.onclick = () => openEditBalanceModal(btn.getAttribute('data-user-id'));
+            });
+
+            document.querySelectorAll('.change-pin').forEach(btn => {
+                btn.onclick = () => openChangePinModal(btn.getAttribute('data-user-id'));
+            });
+
+            document.querySelectorAll('.suspend-user').forEach(btn => {
+                btn.onclick = () => toggleUserStatus(btn.getAttribute('data-user-id'), btn.getAttribute('data-current-status'));
+            });
+
+            document.querySelectorAll('.delete-user').forEach(btn => {
+                btn.onclick = () => deleteUser(btn.getAttribute('data-user-id'));
+            });
+        }
+
+        // Open user profile modal
+        async function openUserProfile(userId) {
+            const userDoc = await getDoc(doc(db, "users", userId));
+            if (userDoc.exists()) {
+                const user = userDoc.data();
+
+                // Set user profile information
+                document.getElementById('profile-user-name').textContent = user.displayName;
+                document.getElementById('profile-user-phone').textContent = user.phone;
+                document.getElementById('profile-user-email').textContent = user.email;
+                document.getElementById('profile-user-balance').textContent = `৳ ${(user.balance / 100).toFixed(2)}`;
+                document.getElementById('profile-user-status').textContent = user.status.charAt(0).toUpperCase() + user.status.slice(1);
+                document.getElementById('profile-user-nid').textContent = user.nid || 'N/A';
+                document.getElementById('profile-user-registered').textContent = user.createdAt ? user.createdAt.toDate().toLocaleDateString() : 'N/A';
+
+                // Set user badge
+                const badgeElement = document.getElementById('profile-user-badge');
+                badgeElement.innerHTML = user.role === 'agent' ?
+                    '<span class="user-badge agent-badge">Agent</span>' :
+                    '<span class="user-badge personal-badge">Personal</span>';
+
+                // Load user transactions
+                await loadUserTransactions(userId);
+
+                const modal = new bootstrap.Modal(document.getElementById('userProfileModal'));
+                modal.show();
+            }
+        }
+
+        // Load user transactions for profile modal
+        async function loadUserTransactions(userId) {
+            const transactionsSnapshot = await getDocs(query(
+                collection(db, "transactions"),
+                where("fromUid", "==", userId),
+                orderBy("timestamp", "desc"),
+                limit(20)
+            ));
+
+            const transactionsTable = document.getElementById('user-transactions-table');
+            transactionsTable.innerHTML = '';
+
+            if (transactionsSnapshot.empty) {
+                transactionsTable.innerHTML = '<tr><td colspan="5" class="text-center">No transactions found</td></tr>';
+                return;
+            }
+
+            for (const doc of transactionsSnapshot.docs) {
+                const transaction = doc.data();
+                const row = document.createElement('tr');
+
+                // Convert poisha to taka
+                const amount = (Math.abs(transaction.amount) / 100).toFixed(2);
+                const date = transaction.timestamp ? transaction.timestamp.toDate().toLocaleString() : 'N/A';
+
+                let typeText = '';
+                let typeClass = '';
+                switch (transaction.type) {
+                    case 'p2p':
+                        typeText = 'Send Money';
+                        typeClass = 'transaction-p2p';
+                        break;
+                    case 'p2a_cashout':
+                        typeText = 'Cash Out';
+                        typeClass = 'transaction-cashout';
+                        break;
+                    case 'recharge':
+                        typeText = 'Mobile Recharge';
+                        typeClass = 'transaction-recharge';
+                        break;
+                    case 'bill_pay':
+                        typeText = 'Bill Pay';
+                        typeClass = 'transaction-billpay';
+                        break;
+                    case 'admin_adjust':
+                        typeText = 'Admin Adjust';
+                        typeClass = 'transaction-admin';
+                        break;
+                    default:
+                        typeText = 'Transaction';
+                }
+
+                // Determine recipient/description
+                let details = '';
+                if (transaction.toPhone) {
+                    details = `To: ${transaction.toPhone}`;
+                } else if (transaction.toUid) {
+                    const toUser = await getUserDetails(transaction.toUid);
+                    details = `To: ${toUser.displayName || toUser.phone || transaction.toUid.substring(0, 8) + '...'}`;
+                } else {
+                    details = transaction.reason || 'N/A';
+                }
+
+                row.innerHTML = `
+                    <td>${date}</td>
+                    <td><span class="transaction-type ${typeClass}">${typeText}</span></td>
+                    <td>${details}</td>
+                    <td>৳${amount}</td>
+                    <td><span class="badge bg-success">Completed</span></td>
+                `;
+
+                transactionsTable.appendChild(row);
+            }
+        }
+
+        // Load pending users
+        async function loadPendingUsers() {
+            const pendingSnapshot = await getDocs(query(collection(db, "users"), where("status", "==", "pending")));
+            const pendingTable = document.getElementById('pending-users-table');
+            pendingTable.innerHTML = '';
+
+            if (pendingSnapshot.empty) {
+                pendingTable.innerHTML = '<tr><td colspan="6" class="text-center">No pending users found</td></tr>';
+                return;
+            }
+
+            pendingSnapshot.forEach(doc => {
+                const user = doc.data();
+                const row = document.createElement('tr');
+
+                const date = user.createdAt ? user.createdAt.toDate().toLocaleDateString() : 'N/A';
+
+                row.innerHTML = `
+                    <td>${user.displayName}</td>
+                    <td>${user.phone}</td>
+                    <td>${user.email || 'N/A'}</td>
+                    <td>${user.nid}</td>
+                    <td>${date}</td>
+                    <td>
+                        <button class="btn btn-sm btn-success action-btn approve-user" data-user-id="${doc.id}">
+                            <i class="fas fa-check"></i> Approve
+                        </button>
+                        <button class="btn btn-sm btn-danger action-btn reject-user" data-user-id="${doc.id}">
+                            <i class="fas fa-times"></i> Reject
+                        </button>
+                    </td>
+                `;
+
+                pendingTable.appendChild(row);
+            });
+
+            // Add event listeners to action buttons
+            document.querySelectorAll('.approve-user').forEach(btn => {
+                btn.onclick = () => approveUser(btn.getAttribute('data-user-id'));
+            });
+
+            document.querySelectorAll('.reject-user').forEach(btn => {
+                btn.onclick = () => rejectUser(btn.getAttribute('data-user-id'));
+            });
+        }
+
+        // Open edit balance modal
+        async function openEditBalanceModal(userId) {
+            const userDoc = await getDoc(doc(db, "users", userId));
+            if (userDoc.exists()) {
+                const user = userDoc.data();
+                document.getElementById('edit-user-id').value = userId;
+                document.getElementById('edit-user-name').value = user.displayName;
+                // Convert poisha to taka for display
+                document.getElementById('current-balance').value = `৳ ${(user.balance / 100).toFixed(2)}`;
+
+                const modal = new bootstrap.Modal(document.getElementById('editBalanceModal'));
+                modal.show();
+            }
+        }
+
+        // Open change PIN modal
+        async function openChangePinModal(userId) {
+            const userDoc = await getDoc(doc(db, "users", userId));
+            if (userDoc.exists()) {
+                const user = userDoc.data();
+                document.getElementById('change-pin-user-id').value = userId;
+                document.getElementById('change-pin-user-name').value = user.displayName;
+                // NOTE: Displaying pinHash is a security risk in a real app, 
+                // but kept for this demo to show the value.
+                document.getElementById('current-user-pin').value = user.pinHash || 'N/A';
+
+                const modal = new bootstrap.Modal(document.getElementById('changeUserPinModal'));
+                modal.show();
+            }
+        }
+
+        // Edit balance form handler
+        document.getElementById('edit-balance-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const userId = document.getElementById('edit-user-id').value;
+            const action = document.getElementById('balance-action').value;
+            const amountTaka = parseFloat(document.getElementById('balance-amount').value);
+            const amountPoisha = Math.round(amountTaka * 100); // Convert to poisha
+            const reason = document.getElementById('balance-reason').value;
+
+            if (amountTaka <= 0) {
+                showToast('Amount must be greater than zero.', true);
+                return;
+            }
+
+            try {
+                // Use a transaction for safe balance update
+                await runTransaction(db, async (transaction) => {
+                    const userDocRef = doc(db, "users", userId);
+                    const userDoc = await transaction.get(userDocRef);
+
+                    if (!userDoc.exists()) {
+                        throw "User does not exist!";
+                    }
+
+                    const user = userDoc.data();
+                    let newBalance = user.balance || 0;
+                    let amountChange = 0;
+
+                    if (action === 'add') {
+                        newBalance += amountPoisha;
+                        amountChange = amountPoisha;
+                    } else {
+                        newBalance -= amountPoisha;
+                        amountChange = -amountPoisha;
+                        if (newBalance < 0) {
+                            throw "Cannot set balance below zero.";
+                        }
+                    }
+
+                    // Update user balance
+                    transaction.update(userDocRef, {
+                        balance: newBalance
+                    });
+
+                    // Log the action in transactions
+                    transaction.set(doc(collection(db, "transactions")), {
+                        type: 'admin_adjust',
+                        fromUid: currentAdmin.uid,
+                        toUid: userId,
+                        amount: amountChange,
+                        reason: reason,
+                        timestamp: serverTimestamp()
+                    });
+                    // Log the action in auditLogs
+                    transaction.set(doc(collection(db, "auditLogs")), {
+                        adminUid: currentAdmin.uid,
+                        actionType: action === 'add' ? 'balance_added' : 'balance_subtracted',
+                        targetUid: userId,
+                        amount: amountChange,
+                        reason: reason,
+                        timestamp: serverTimestamp()
+                    });
+                });
+
+                showToast('Balance updated and logged successfully!');
+                bootstrap.Modal.getInstance(document.getElementById('editBalanceModal')).hide();
+                document.getElementById('edit-balance-form').reset();
+                loadUsers(); // Reload users table
+                loadDashboardStats(); // Reload stats
+
+            } catch (error) {
+                showToast('Failed to update balance: ' + error, true);
+            }
+        });
+
+        // Change user PIN form handler
+        document.getElementById('change-user-pin-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const userId = document.getElementById('change-pin-user-id').value;
+            const newPin = document.getElementById('new-user-pin-input').value; // Corrected ID
+
+            if (newPin.length !== 6 || isNaN(newPin)) {
+                showToast('PIN must be 6 digits', true);
+                return;
+            }
+
+            try {
+                await updateDoc(doc(db, "users", userId), {
+                    pinHash: newPin // In a real app, this should be a secure hash!
+                });
+
+                // Log to audit
+                await addDoc(collection(db, "auditLogs"), {
+                    adminUid: currentAdmin.uid,
+                    actionType: 'pin_change',
+                    targetUid: userId,
+                    amount: 0,
+                    reason: 'Admin reset user PIN',
+                    timestamp: serverTimestamp()
+                });
+
+                showToast('User PIN changed and logged successfully!');
+                bootstrap.Modal.getInstance(document.getElementById('changeUserPinModal')).hide();
+                document.getElementById('change-user-pin-form').reset();
+                loadUsers(); // Reload users table
+            } catch (error) {
+                showToast('Failed to change PIN: ' + error.message, true);
+            }
+        });
+
+        // Approve user
+        async function approveUser(userId) {
+            try {
+                await updateDoc(doc(db, "users", userId), {
+                    status: "active"
+                });
+                // Log to audit
+                await addDoc(collection(db, "auditLogs"), {
+                    adminUid: currentAdmin.uid,
+                    actionType: 'user_approved',
+                    targetUid: userId,
+                    amount: 0,
+                    reason: 'User account approved by admin',
+                    timestamp: serverTimestamp()
+                });
+
+                showToast('User approved successfully!');
+                loadPendingUsers();
+                loadDashboardStats();
+            } catch (error) {
+                showToast('Failed to approve user: ' + error.message, true);
+            }
+        }
+
+        // Reject user
+        async function rejectUser(userId) {
+            if (confirm('Are you sure you want to reject and delete this user?')) {
+                try {
+                    // Log before deleting
+                    await addDoc(collection(db, "auditLogs"), {
+                        adminUid: currentAdmin.uid,
+                        actionType: 'user_rejected',
+                        targetUid: userId,
+                        amount: 0,
+                        reason: 'User account rejected and deleted by admin',
+                        timestamp: serverTimestamp()
+                    });
+
+                    await deleteDoc(doc(db, "users", userId));
+                    showToast('User rejected successfully!');
+                    loadPendingUsers();
+                    loadDashboardStats();
+                } catch (error) {
+                    showToast('Failed to reject user: ' + error.message, true);
+                }
+            }
+        }
+
+        // Toggle user status (active/suspended)
+        async function toggleUserStatus(userId, currentStatus) {
+            const newStatus = currentStatus === 'active' ? 'suspended' : 'active';
+            const actionType = newStatus === 'active' ? 'user_activated' : 'user_suspended';
+
+            try {
+                await updateDoc(doc(db, "users", userId), {
+                    status: newStatus
+                });
+
+                await addDoc(collection(db, "auditLogs"), {
+                    adminUid: currentAdmin.uid,
+                    actionType: actionType,
+                    targetUid: userId,
+                    amount: 0,
+                    reason: `User status changed to ${newStatus} by admin`,
+                    timestamp: serverTimestamp()
+                });
+
+                showToast(`User ${newStatus === 'active' ? 'activated' : 'suspended'} and logged successfully!`);
+                loadUsers();
+            } catch (error) {
+                showToast('Failed to update user status: ' + error.message, true);
+            }
+        }
+
+        // Delete user
+        async function deleteUser(userId) {
+            if (confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
+                try {
+                    // Log before deleting
+                    await addDoc(collection(db, "auditLogs"), {
+                        adminUid: currentAdmin.uid,
+                        actionType: 'user_deleted',
+                        targetUid: userId,
+                        amount: 0,
+                        reason: 'User account permanently deleted by admin',
+                        timestamp: serverTimestamp()
+                    });
+
+                    // Note: Deleting from Firestore does NOT delete from Firebase Auth.
+                    // For a complete solution, you'd need a Cloud Function to delete the auth user.
+                    // For this panel, we'll just delete the Firestore doc.
+                    await deleteDoc(doc(db, "users", userId));
+
+                    showToast('User deleted successfully!');
+                    loadUsers();
+                    loadDashboardStats();
+                } catch (error) {
+                    showToast('Failed to delete user: ' + error.message, true);
+                }
+            }
+        }
+
+        // Add user form handler
+        document.getElementById('add-user-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const name = document.getElementById('new-user-name').value;
+            const phone = document.getElementById('new-user-phone').value;
+            const email = document.getElementById('new-user-email').value;
+            const password = document.getElementById('new-user-password').value;
+            const nid = document.getElementById('new-user-nid').value;
+            const pin = document.getElementById('new-user-pin').value;
+            const balanceTaka = parseFloat(document.getElementById('initial-balance').value);
+            const balancePoisha = Math.round(balanceTaka * 100);
+
+            if (pin.length !== 6 || isNaN(pin)) {
+                showToast('PIN must be 6 digits', true);
+                return;
+            }
+            if (password.length < 6) {
+                showToast('Password must be at least 6 characters', true);
+                return;
+            }
+
+            try {
+                // 1. Create Auth User
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const newUser = userCredential.user;
+
+                // 2. Create Firestore Document using the Auth UID
+                await setDoc(doc(db, "users", newUser.uid), {
+                    displayName: name,
+                    phone: phone,
+                    email: email,
+                    nid: nid,
+                    balance: balancePoisha,
+                    pinHash: pin, // In a real app, this should be a secure hash!
+                    role: "personal",
+                    status: "active",
+                    createdAt: serverTimestamp()
+                });
+
+                // 3. Log to audit
+                await addDoc(collection(db, "auditLogs"), {
+                    adminUid: currentAdmin.uid,
+                    actionType: 'user_added',
+                    targetUid: newUser.uid, // Use the new UID
+                    amount: balancePoisha,
+                    reason: 'New user created by admin',
+                    timestamp: serverTimestamp()
+                });
+
+                showToast('User created successfully!');
+                bootstrap.Modal.getInstance(document.getElementById('addUserModal')).hide();
+                document.getElementById('add-user-form').reset();
+
+                loadUsers(); // Reload users table
+                loadDashboardStats(); // Reload stats
+            } catch (error) {
+                if (error.code === 'auth/email-already-in-use') {
+                    showToast('This email is already registered.', true);
+                } else {
+                    showToast('Failed to create user: ' + error.message, true);
+                }
+            }
+        });
+
+        // Add agent form handler
+        document.getElementById('add-agent-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const name = document.getElementById('new-agent-name').value;
+            const phone = document.getElementById('new-agent-phone').value;
+            const email = document.getElementById('new-agent-email').value;
+            const password = document.getElementById('new-agent-password').value;
+            const nid = document.getElementById('new-agent-nid').value;
+            const pin = document.getElementById('new-agent-pin').value;
+            const balanceTaka = parseFloat(document.getElementById('agent-initial-balance').value);
+            const balancePoisha = Math.round(balanceTaka * 100);
+
+            if (pin.length !== 6 || isNaN(pin)) {
+                showToast('PIN must be 6 digits', true);
+                return;
+            }
+            if (password.length < 6) {
+                showToast('Password must be at least 6 characters', true);
+                return;
+            }
+
+            try {
+                // 1. Create Auth User
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const newUser = userCredential.user;
+
+                // 2. Create Firestore Document using the Auth UID
+                await setDoc(doc(db, "users", newUser.uid), {
+                    displayName: name,
+                    phone: phone,
+                    email: email,
+                    nid: nid,
+                    balance: balancePoisha,
+                    pinHash: pin,
+                    role: "agent",
+                    status: "active",
+                    createdAt: serverTimestamp()
+                });
+
+                // 3. Log to audit
+                await addDoc(collection(db, "auditLogs"), {
+                    adminUid: currentAdmin.uid,
+                    actionType: 'agent_added',
+                    targetUid: newUser.uid,
+                    amount: balancePoisha,
+                    reason: 'New agent created by admin',
+                    timestamp: serverTimestamp()
+                });
+
+                showToast('Agent created successfully!');
+                bootstrap.Modal.getInstance(document.getElementById('addAgentModal')).hide();
+                document.getElementById('add-agent-form').reset();
+
+                loadUsers();
+                loadDashboardStats();
+            } catch (error) {
+                if (error.code === 'auth/email-already-in-use') {
+                    showToast('This email is already registered.', true);
+                } else {
+                    showToast('Failed to create agent: ' + error.message, true);
+                }
+            }
+        });
+
+        // Load slider items
+        async function loadSliderItems() {
+            const sliderSnapshot = await getDocs(query(collection(db, "sliderImages"), orderBy("order")));
+            const sliderList = document.getElementById('slider-list');
+            sliderList.innerHTML = '';
+
+            if (sliderSnapshot.empty) {
+                sliderList.innerHTML = '<div class="col-12 text-center py-4 text-muted"><p>No slider items found</p></div>';
+                return;
+            }
+
+            sliderSnapshot.forEach(doc => {
+                const slider = doc.data();
+                const col = document.createElement('div');
+                col.className = 'col-md-4 mb-4';
+
+                col.innerHTML = `
+                    <div class="card">
+                        <img src="${slider.imageUrl}" class="card-img-top" alt="Slider Image" style="height: 150px; object-fit: cover;">
+                        <div class="card-body">
+                            <h5 class="card-title">Slider Item #${slider.order}</h5>
+                            <p class="card-text"><small class="text-muted">Link: ${slider.linkUrl ? new URL(slider.linkUrl).hostname : 'N/A'}</small></p>
+                            <p class="card-text">Status: <span class="badge ${slider.active ? 'bg-success' : 'bg-secondary'}">${slider.active ? 'Active' : 'Inactive'}</span></p>
+                            <div class="d-flex justify-content-between">
+                                <button class="btn btn-sm btn-outline-primary edit-slider" data-id="${doc.id}">
+                                    <i class="fas fa-edit"></i> Edit
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger delete-slider" data-id="${doc.id}">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                sliderList.appendChild(col);
+            });
+
+            // Add event listeners for delete
+            document.querySelectorAll('.delete-slider').forEach(btn => {
+                btn.onclick = () => deleteSlider(btn.getAttribute('data-id'));
+            });
+        }
+
+        async function deleteSlider(sliderId) {
+            if (confirm('Are you sure you want to delete this slider item?')) {
+                try {
+                    await deleteDoc(doc(db, "sliderImages", sliderId));
+                    showToast('Slider item deleted successfully!');
+                    loadSliderItems();
+                } catch (error) {
+                    showToast('Failed to delete slider item: ' + error.message, true);
+                }
+            }
+        }
+
+        // Add slider form handler
+        document.getElementById('add-slider-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const imageUrl = document.getElementById('slider-image-url').value;
+            const linkUrl = document.getElementById('slider-link-url').value;
+            const order = parseInt(document.getElementById('slider-order').value);
+            const active = document.getElementById('slider-active').checked;
+
+            try {
+                await addDoc(collection(db, "sliderImages"), {
+                    imageUrl: imageUrl,
+                    linkUrl: linkUrl,
+                    order: order,
+                    active: active
+                });
+
+                showToast('Slider item added successfully!');
+                bootstrap.Modal.getInstance(document.getElementById('addSliderModal')).hide();
+                document.getElementById('add-slider-form').reset();
+
+                loadSliderItems();
+            } catch (error) {
+                showToast('Failed to add slider item: ' + error.message, true);
+            }
+        });
+
+        // Load offers
+        async function loadOffers() {
+            const offersSnapshot = await getDocs(collection(db, "offers"));
+            const offersList = document.getElementById('offers-list');
+            offersList.innerHTML = '';
+
+            if (offersSnapshot.empty) {
+                offersList.innerHTML = '<div class="col-12 text-center py-4 text-muted"><p>No offers found</p></div>';
+                return;
+            }
+
+            offersSnapshot.forEach(doc => {
+                const offer = doc.data();
+                const col = document.createElement('div');
+                col.className = 'col-md-4 mb-4';
+
+                const price = (offer.price / 100).toFixed(2);
+
+                col.innerHTML = `
+                    <div class="card offer-card">
+                        <img src="${offer.imageUrl}" class="card-img-top" alt="Offer Image" style="height: 200px; object-fit: cover;">
+                        <div class="card-body">
+                            <h5 class="card-title">${offer.title}</h5>
+                            <p class="card-text">${offer.description}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="h5 mb-0">৳${price}</span>
+                                <span class="badge ${offer.active ? 'bg-success' : 'bg-secondary'}">${offer.active ? 'Active' : 'Inactive'}</span>
+                            </div>
+                            <p class="card-text"><small class="text-muted">Type: ${offer.type}</small></p>
+                            <div class="mt-2 d-flex justify-content-between">
+                                <button class="btn btn-sm btn-outline-primary edit-offer" data-id="${doc.id}">
+                                    <i class="fas fa-edit"></i> Edit
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger delete-offer" data-id="${doc.id}">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                offersList.appendChild(col);
+            });
+
+            // Add event listeners for delete
+            document.querySelectorAll('.delete-offer').forEach(btn => {
+                btn.onclick = () => deleteOffer(btn.getAttribute('data-id'));
+            });
+        }
+
+        async function deleteOffer(offerId) {
+            if (confirm('Are you sure you want to delete this offer?')) {
+                try {
+                    await deleteDoc(doc(db, "offers", offerId));
+                    showToast('Offer deleted successfully!');
+                    loadOffers();
+                } catch (error) {
+                    showToast('Failed to delete offer: ' + error.message, true);
+                }
+            }
+        }
+
+        // Add offer form handler
+        document.getElementById('add-offer-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const title = document.getElementById('offer-title').value;
+            const description = document.getElementById('offer-description').value;
+            const priceTaka = parseFloat(document.getElementById('offer-price').value);
+            const pricePoisha = Math.round(priceTaka * 100); // Convert to poisha
+            const imageUrl = document.getElementById('offer-image-url').value;
+            const type = document.getElementById('offer-type').value;
+            const operator = document.getElementById('offer-operator').value;
+            const stock = parseInt(document.getElementById('offer-stock').value);
+            const active = document.getElementById('offer-active').checked;
+
+            try {
+                await addDoc(collection(db, "offers"), {
+                    title: title,
+                    description: description,
+                    price: pricePoisha,
+                    imageUrl: imageUrl,
+                    type: type,
+                    operator: operator || '',
+                    stock: stock,
+                    active: active
+                });
+
+                showToast('Offer added successfully!');
+                bootstrap.Modal.getInstance(document.getElementById('addOfferModal')).hide();
+                document.getElementById('add-offer-form').reset();
+
+                loadOffers();
+            } catch (error) {
+                showToast('Failed to add offer: ' + error.message, true);
+            }
+        });
+
+        // Load operators
+        async function loadOperators() {
+            const operatorsSnapshot = await getDocs(collection(db, "operators"));
+            const operatorsTable = document.getElementById('operators-table');
+            operatorsTable.innerHTML = '';
+
+            // Also populate the offer-operator select
+            const offerOperatorSelect = document.getElementById('offer-operator');
+            offerOperatorSelect.innerHTML = '<option value="">All Operators</option>';
+
+            if (operatorsSnapshot.empty) {
+                operatorsTable.innerHTML = '<tr><td colspan="4" class="text-center">No operators found</td></tr>';
+                return;
+            }
+
+            operatorsSnapshot.forEach(doc => {
+                const operator = doc.data();
+                const row = document.createElement('tr');
+
+                row.innerHTML = `
+                    <td>${operator.name}</td>
+                    <td>${operator.prefix}</td>
+                    <td>${operator.active ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-secondary">Inactive</span>'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary action-btn edit-operator" data-id="${doc.id}">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger action-btn delete-operator" data-id="${doc.id}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+
+                operatorsTable.appendChild(row);
+
+                // Populate offer-operator select
+                const option = document.createElement('option');
+                option.value = operator.name;
+                option.textContent = operator.name;
+                offerOperatorSelect.appendChild(option);
+            });
+
+            // Add event listeners for delete
+            document.querySelectorAll('.delete-operator').forEach(btn => {
+                btn.onclick = () => deleteOperator(btn.getAttribute('data-id'));
+            });
+        }
+
+        async function deleteOperator(operatorId) {
+            if (confirm('Are you sure you want to delete this operator?')) {
+                try {
+                    await deleteDoc(doc(db, "operators", operatorId));
+                    showToast('Operator deleted successfully!');
+                    loadOperators();
+                } catch (error) {
+                    showToast('Failed to delete operator: ' + error.message, true);
+                }
+            }
+        }
+
+        // Add operator form handler
+        document.getElementById('add-operator-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const name = document.getElementById('operator-name').value;
+            const prefix = document.getElementById('operator-prefix').value;
+            const active = document.getElementById('operator-active').checked;
+
+            try {
+                // Check if prefix already exists (basic check)
+                const operatorsRef = collection(db, "operators");
+                const q = query(operatorsRef, where("prefix", "==", prefix));
+                const querySnapshot = await getDocs(q);
+
+                if (!querySnapshot.empty) {
+                    showToast(`Operator with prefix ${prefix} already exists.`, true);
+                    return;
+                }
+
+                await addDoc(collection(db, "operators"), {
+                    name: name,
+                    prefix: prefix,
+                    active: active
+                });
+
+                showToast('Operator added successfully!');
+                bootstrap.Modal.getInstance(document.getElementById('addOperatorModal')).hide();
+                document.getElementById('add-operator-form').reset();
+
+                loadOperators();
+            } catch (error) {
+                showToast('Failed to add operator: ' + error.message, true);
+            }
+        });
+
+        // Load icons settings (from a single settings doc for simplicity)
+        async function loadIcons() {
+            try {
+                const iconsDoc = await getDoc(doc(db, "settings", "icons"));
+                if (iconsDoc.exists()) {
+                    const icons = iconsDoc.data();
+                    document.getElementById('send-money-icon').value = icons.sendMoneyIcon || "fas fa-paper-plane";
+                    document.getElementById('cash-out-icon').value = icons.cashOutIcon || "fas fa-money-bill-wave";
+                    document.getElementById('recharge-icon').value = icons.rechargeIcon || "fas fa-mobile-alt";
+                    document.getElementById('bill-pay-icon').value = icons.billPayIcon || "fas fa-file-invoice-dollar";
+                    document.getElementById('lock-icon').value = icons.lockIcon || "fas fa-lock";
+                    document.getElementById('offers-icon').value = icons.offersIcon || "fas fa-gift";
+                }
+            } catch (error) {
+                console.error("Error loading icons settings:", error);
+            }
+        }
+
+        // Icons form handler
+        document.getElementById('icons-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const iconsData = {
+                sendMoneyIcon: document.getElementById('send-money-icon').value,
+                cashOutIcon: document.getElementById('cash-out-icon').value,
+                rechargeIcon: document.getElementById('recharge-icon').value,
+                billPayIcon: document.getElementById('bill-pay-icon').value,
+                lockIcon: document.getElementById('lock-icon').value,
+                offersIcon: document.getElementById('offers-icon').value,
+                lastUpdated: serverTimestamp()
+            };
+
+            try {
+                await setDoc(doc(db, "settings", "icons"), iconsData);
+                showToast('Icons updated successfully!');
+            } catch (error) {
+                showToast('Failed to save icons: ' + error.message, true);
+            }
+        });
+
+        // Load audit logs
+        async function loadAuditLogs() {
+            const auditSnapshot = await getDocs(query(collection(db, "auditLogs"), orderBy("timestamp", "desc"), limit(50)));
+            const auditLogs = document.getElementById('audit-logs');
+            auditLogs.innerHTML = '';
+
+            if (auditSnapshot.empty) {
+                auditLogs.innerHTML = '<tr><td colspan="6" class="text-center">No audit logs found</td></tr>';
+                return;
+            }
+
+            auditSnapshot.forEach(doc => {
+                const log = doc.data();
+                const row = document.createElement('tr');
+
+                const admin = log.adminUid ? log.adminUid.substring(0, 8) + '...' : 'System';
+                const target = log.targetUid ? log.targetUid.substring(0, 8) + '...' : 'N/A';
+                const amount = log.amount && typeof log.amount === 'number' ? `৳${(Math.abs(log.amount) / 100).toFixed(2)}` : 'N/A';
+                const date = log.timestamp ? log.timestamp.toDate().toLocaleString() : 'N/A';
+
+                row.innerHTML = `
+                    <td>${admin}</td>
+                    <td>${log.actionType}</td>
+                    <td>${target}</td>
+                    <td>${amount}</td>
+                    <td>${log.reason || 'No reason provided'}</td>
+                    <td>${date}</td>
+                `;
+
+                auditLogs.appendChild(row);
+            });
+        }
+
+        // Load System Settings for 'Settings' section
+        async function loadSystemSettingsPage() {
+            try {
+                const settingsDoc = await getDoc(doc(db, "settings", "system-config"));
+                if (settingsDoc.exists()) {
+                    const settings = settingsDoc.data();
+                    document.getElementById('app-name').value = settings.appName || "NVX PAY";
+                    document.getElementById('support-phone').value = settings.supportPhone || "+8801XXXXXXXXX";
+                    document.getElementById('min-transfer').value = settings.minTransferTaka || 10;
+                    document.getElementById('max-transfer').value = settings.maxTransferTaka || 50000;
+                    document.getElementById('min-cashout').value = settings.minCashoutTaka || 100;
+                    document.getElementById('max-cashout').value = settings.maxCashoutTaka || 25000;
+                    document.getElementById('pending-message').value = settings.pendingMessage || "Your account is under review. Please wait for admin approval.";
+                } else {
+                    // Save default values if doc is missing
+                    await saveSystemSettingsPage();
+                }
+            } catch (error) {
+                console.error("Error loading system settings page:", error);
+            }
+        }
+
+        // Settings form handler
+        document.getElementById('system-settings').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await saveSystemSettingsPage();
+        });
+
+        async function saveSystemSettingsPage() {
+            const settingsData = {
+                appName: document.getElementById('app-name').value,
+                supportPhone: document.getElementById('support-phone').value,
+                // Save in Taka for simplicity on this page
+                minTransferTaka: parseFloat(document.getElementById('min-transfer').value),
+                maxTransferTaka: parseFloat(document.getElementById('max-transfer').value),
+                minCashoutTaka: parseFloat(document.getElementById('min-cashout').value),
+                maxCashoutTaka: parseFloat(document.getElementById('max-cashout').value),
+                pendingMessage: document.getElementById('pending-message').value,
+                lastUpdated: serverTimestamp()
+            };
+
+            try {
+                await setDoc(doc(db, "settings", "system-config"), settingsData, {
+                    merge: true
+                });
+                showToast('System Settings updated successfully!');
+            } catch (error) {
+                showToast('Failed to save settings: ' + error.message, true);
+            }
+        }
+
+        // Initialize default admin setup on module load
+        setupDefaultAdmin();
+    </script>
+</body>
+
+</html>
